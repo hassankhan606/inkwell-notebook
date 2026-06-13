@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inkwell — Notes & Todos</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Caveat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--paper:#faf8f5;--paper-dark:#f2ede5;--ink:#2c2416;--ink-muted:#7a6e60;
+--line:#dce8f5;--margin:#f0a8a8;--accent:#4a7fa5;--accent-light:#e8f2f8;
+--gold:#c9943a;--red-soft:#e8a0a0;--green-soft:#7cb9a0;
+--shadow:0 2px 12px rgba(44,36,22,.10);--shadow-hover:0 8px 28px rgba(44,36,22,.18);
+--r:12px;--font-ui:'Plus Jakarta Sans',sans-serif;--font-note:'Caveat',cursive;
+}
+[data-theme="dark"]{
+--paper:#2a2622;--paper-dark:#1f1c19;--ink:#ece4d8;--ink-muted:#9b9088;
+--line:#3d4a52;--margin:#7a4a4a;--accent:#7aa8d0;--accent-light:#2d3c46;
+--gold:#d4ab5e;--red-soft:#a85a5a;--green-soft:#5a9a7e;
+--shadow:0 2px 12px rgba(0,0,0,.4);--shadow-hover:0 8px 28px rgba(0,0,0,.55);
+}
+body{font-family:var(--font-ui);background:var(--paper-dark);color:var(--ink);min-height:100vh;overflow-x:hidden;background-image:radial-gradient(ellipse at 80% 10%,#e8f2e8 0%,transparent 60%),radial-gradient(ellipse at 20% 90%,#f0e8e0 0%,transparent 60%);transition:background-color .3s,color .3s}
+[data-theme="dark"] body{background-image:radial-gradient(ellipse at 80% 10%,#26302e 0%,transparent 60%),radial-gradient(ellipse at 20% 90%,#2e2925 0%,transparent 60%)}
+
+/* TOPBAR */
+#topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;background:rgba(250,248,245,.85);backdrop-filter:blur(12px);border-bottom:1.5px solid var(--line);position:sticky;top:0;z-index:100;transition:background-color .3s,border-color .3s}
+[data-theme="dark"] #topbar{background:rgba(31,28,25,.85)}
+#logo{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;text-decoration:none}
+#logo-icon{width:38px;height:38px;background:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+#logo-icon svg{fill:var(--paper);width:22px;height:22px}
+#logo:hover #logo-icon{transform:scale(1.12) rotate(-4deg)}
+#logo-text{font-family:var(--font-note);font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.5px}
+#logo-text span{color:var(--accent)}
+#tabs{display:flex;gap:6px;background:var(--paper-dark);border-radius:10px;padding:4px}
+.tab-btn{font-family:var(--font-ui);font-size:14px;font-weight:500;padding:8px 20px;border:none;background:transparent;color:var(--ink-muted);border-radius:7px;cursor:pointer;transition:all .2s}
+.tab-btn.active{background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}
+.tab-btn:hover:not(.active){background:rgba(255,255,255,.1);color:var(--ink)}
+#topbar-right{display:flex;align-items:center;gap:10px}
+#date-badge{font-size:13px;color:var(--ink-muted);font-weight:500;background:var(--paper-dark);padding:6px 14px;border-radius:20px;border:1px solid var(--line)}
+#theme-toggle{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper-dark);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;transition:all .2s}
+#theme-toggle:hover{transform:rotate(20deg);border-color:var(--accent)}
+
+/* MAIN */
+#main{max-width:1100px;margin:0 auto;padding:32px 24px}
+.section{display:none}.section.active{display:block}
+
+/* TOOLBAR (search/sort/export) */
+#notes-toolbar{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+#note-search{flex:1;min-width:160px;font-family:var(--font-ui);font-size:14px;padding:10px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);outline:none;transition:border-color .2s}
+#note-search:focus{border-color:var(--accent)}
+.tool-btn{font-family:var(--font-ui);font-size:13px;font-weight:500;padding:9px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink-muted);cursor:pointer;transition:all .2s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--accent);color:var(--ink)}
+.tool-btn.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#note-tag-filters{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tag-pill{font-size:12px;font-weight:500;padding:5px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink-muted);cursor:pointer;transition:all .2s}
+.tag-pill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tag-pill:hover:not(.active){border-color:var(--accent)}
+
+/* NOTES SECTION */
+#note-form-card{background:var(--paper);border-radius:var(--r);padding:24px;box-shadow:var(--shadow);border:1.5px solid var(--line);margin-bottom:28px;position:relative;overflow:hidden;transition:background-color .3s,border-color .3s}
+#note-form-card::before{content:'';position:absolute;left:52px;top:0;bottom:0;width:1.5px;background:var(--margin);opacity:.6}
+#note-form-card::after{content:'';position:absolute;left:0;right:0;background:repeating-linear-gradient(transparent,transparent 27px,var(--line) 27px,var(--line) 28px);top:0;bottom:0;pointer-events:none;opacity:.5}
+.form-inner{position:relative;z-index:1;padding-left:16px}
+#note-title{width:100%;font-family:var(--font-note);font-size:24px;font-weight:600;border:none;background:transparent;color:var(--ink);outline:none;padding:4px 0 8px;border-bottom:2px solid var(--line);transition:border-color .2s}
+#note-title::placeholder{color:var(--ink-muted);opacity:.6}
+#note-title:focus{border-bottom-color:var(--accent)}
+#note-body{width:100%;font-family:var(--font-note);font-size:18px;border:none;background:transparent;color:var(--ink);outline:none;padding:10px 0;resize:none;min-height:90px;line-height:1.7;margin-top:6px}
+#note-body::placeholder{color:var(--ink-muted);opacity:.5}
+#note-tags-input{width:100%;font-family:var(--font-ui);font-size:13px;border:none;background:transparent;color:var(--ink-muted);outline:none;padding:6px 0;border-top:1px dashed var(--line);margin-top:6px}
+#note-tags-input::placeholder{color:var(--ink-muted);opacity:.5}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px;align-items:center}
+.btn-primary{font-family:var(--font-ui);font-size:14px;font-weight:600;padding:10px 24px;background:var(--ink);color:var(--paper);border:none;border-radius:8px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(44,36,22,.25)}
+.btn-primary:active{transform:translateY(0)}
+.btn-clear{font-family:var(--font-ui);font-size:14px;font-weight:500;padding:10px 18px;background:transparent;color:var(--ink-muted);border:1.5px solid var(--line);border-radius:8px;cursor:pointer;transition:all .2s}
+.btn-clear:hover{border-color:var(--ink-muted);color:var(--ink)}
+
+/* NOTES GRID */
+#notes-grid{columns:3;column-gap:18px}
+@media(max-width:900px){#notes-grid{columns:2}}
+@media(max-width:580px){#notes-grid{columns:1}}
+.note-card{break-inside:avoid;background:var(--paper);border-radius:var(--r);padding:0;box-shadow:var(--shadow);border:1.5px solid var(--line);margin-bottom:18px;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s,background-color .3s,border-color .3s;display:inline-block;width:100%;animation:slideInNote .35s cubic-bezier(.22,1,.36,1)}
+.note-card:nth-child(odd){transform:rotate(-0.5deg)}.note-card:nth-child(even){transform:rotate(0.4deg)}.note-card:nth-child(3n){transform:rotate(-0.8deg)}
+.note-card:hover{transform:rotate(0deg) translateY(-5px)!important;box-shadow:var(--shadow-hover);z-index:10}
+.note-card.pinned{border-color:var(--gold);border-width:2px}
+.note-card::before{content:'';position:absolute;left:0;right:0;top:0;bottom:0;background:repeating-linear-gradient(transparent,transparent 25px,var(--line) 25px,var(--line) 26px);pointer-events:none;opacity:.45}
+.note-card::after{content:'';position:absolute;left:38px;top:0;bottom:0;width:1px;background:var(--margin);opacity:.5}
+.note-card-inner{position:relative;z-index:1;padding:18px 16px 16px 52px}
+.note-dot{position:absolute;top:18px;right:16px;width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.5}
+.note-pin-btn{position:absolute;top:14px;right:30px;width:24px;height:24px;border:none;background:transparent;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink-muted);transition:all .2s;font-size:14px;opacity:.4;z-index:2}
+.note-pin-btn:hover,.note-pin-btn.active{opacity:1;color:var(--gold)}
+.note-card-title{font-family:var(--font-note);font-size:20px;font-weight:700;color:var(--ink);margin-bottom:6px;line-height:1.3;word-break:break-word}
+.note-card-body{font-family:var(--font-note);font-size:16px;color:var(--ink);line-height:1.65;opacity:.85;word-break:break-word;white-space:pre-wrap}
+.note-card-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.note-card-tag{font-family:var(--font-ui);font-size:11px;font-weight:600;padding:2px 9px;border-radius:10px;background:var(--accent-light);color:var(--accent)}
+.note-card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
+.note-date{font-size:12px;color:var(--ink-muted);font-family:var(--font-note)}
+.note-actions{display:flex;gap:2px}
+.note-del-btn,.note-edit-btn{width:28px;height:28px;border:none;background:transparent;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink-muted);transition:all .2s;font-size:15px}
+.note-del-btn:hover{background:#fde8e8;color:#c0392b}
+.note-edit-btn:hover{background:var(--accent-light);color:var(--accent)}
+.note-card.removing{animation:fadeOutNote .3s ease forwards}
+@keyframes slideInNote{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes fadeOutNote{to{opacity:0;transform:scale(.92) translateY(10px)}}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;color:var(--ink-muted)}
+.empty-state-icon{font-size:52px;margin-bottom:12px;filter:grayscale(20%)}
+.empty-state p{font-family:var(--font-note);font-size:20px;opacity:.7}
+
+/* TODO SECTION */
+#todo-form{display:flex;gap:10px;margin-bottom:28px;background:var(--paper);border-radius:var(--r);padding:16px 20px;box-shadow:var(--shadow);border:1.5px solid var(--line);transition:background-color .3s,border-color .3s;flex-wrap:wrap}
+#todo-input{flex:1;font-family:var(--font-note);font-size:20px;border:none;background:transparent;color:var(--ink);outline:none;padding:2px 0;min-width:140px}
+#todo-input::placeholder{color:var(--ink-muted);opacity:.5}
+#todo-due{font-family:var(--font-ui);font-size:13px;border:1.5px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--paper);color:var(--ink-muted);outline:none}
+.btn-add-todo{font-family:var(--font-ui);font-size:14px;font-weight:600;padding:10px 20px;background:var(--accent);color:#fff;border:none;border-radius:8px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn-add-todo:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(74,127,165,.35)}
+#todo-stats{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.stat-pill{font-size:13px;font-weight:500;padding:6px 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink-muted)}
+.stat-pill span{font-weight:700;color:var(--ink)}
+#progress-wrap{flex:1;min-width:120px;display:flex;align-items:center;gap:8px}
+#progress-bar{flex:1;height:8px;border-radius:6px;background:var(--paper-dark);overflow:hidden;border:1px solid var(--line)}
+#progress-fill{height:100%;background:var(--green-soft);border-radius:6px;transition:width .4s cubic-bezier(.4,0,.2,1);width:0%}
+#progress-label{font-size:12px;color:var(--ink-muted);font-weight:600;white-space:nowrap}
+.filter-bar{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap;justify-content:space-between}
+.filter-bar-left{display:flex;gap:6px;flex-wrap:wrap}
+.filter-btn{font-size:13px;font-weight:500;padding:6px 14px;border:1.5px solid var(--line);border-radius:20px;background:transparent;color:var(--ink-muted);cursor:pointer;transition:all .2s}
+.filter-btn.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.filter-btn:hover:not(.active){border-color:var(--ink-muted);color:var(--ink)}
+#todo-list{display:flex;flex-direction:column;gap:10px}
+.todo-item{background:var(--paper);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow);border:1.5px solid var(--line);display:flex;align-items:center;gap:14px;transition:all .25s;animation:slideInTodo .3s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}
+.todo-item::before{content:'';position:absolute;left:0;right:0;top:0;bottom:0;background:repeating-linear-gradient(transparent,transparent 23px,var(--line) 23px,var(--line) 24px);pointer-events:none;opacity:.25}
+.todo-item:hover{transform:translateX(4px);box-shadow:var(--shadow-hover)}
+.todo-item.done{opacity:.65}
+.todo-item.removing{animation:slideOutTodo .3s ease forwards}
+.todo-item.dragging{opacity:.4}
+.todo-item.overdue .todo-meta{color:#c0392b}
+@keyframes slideInTodo{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideOutTodo{to{opacity:0;transform:translateX(18px) scale(.96)}}
+.todo-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink-muted);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;position:relative;z-index:1}
+.todo-check.checked{background:var(--green-soft);border-color:var(--green-soft)}
+.todo-check svg{width:12px;height:12px;stroke:#fff;stroke-width:2.5;fill:none;opacity:0;transition:opacity .15s}
+.todo-check.checked svg{opacity:1}
+.todo-drag-handle{cursor:grab;color:var(--ink-muted);opacity:.4;font-size:14px;flex-shrink:0;z-index:1}
+.todo-drag-handle:hover{opacity:.9}
+.todo-text-wrap{flex:1;position:relative;z-index:1;min-width:0}
+.todo-text{font-family:var(--font-note);font-size:19px;color:var(--ink);word-break:break-word;position:relative;display:inline-block;width:100%}
+.todo-text::after{content:'';position:absolute;left:0;top:50%;height:2px;background:var(--ink-muted);width:0;transition:width .4s cubic-bezier(.4,0,.2,1);transform:translateY(-50%)}
+.todo-item.done .todo-text{opacity:.55}
+.todo-item.done .todo-text::after{width:100%}
+.todo-del-btn{width:28px;height:28px;border:none;background:transparent;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink-muted);transition:all .2s;font-size:14px;flex-shrink:0;position:relative;z-index:1}
+.todo-del-btn:hover{background:#fde8e8;color:#c0392b}
+.priority-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;position:relative;z-index:1}
+.p-high{background:#e57373}.p-med{background:var(--gold)}.p-low{background:var(--green-soft)}
+.todo-meta{font-size:12px;color:var(--ink-muted);font-family:var(--font-note);opacity:.7;display:flex;gap:6px;align-items:center}
+
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);z-index:999;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#modal-overlay.open{opacity:1;pointer-events:all}
+#modal{background:var(--paper);border-radius:18px;padding:36px;max-width:480px;width:90%;box-shadow:0 24px 64px rgba(0,0,0,.2);transform:scale(.9) translateY(10px);transition:transform .3s cubic-bezier(.34,1.56,.64,1);position:relative;max-height:80vh;overflow-y:auto}
+#modal-overlay.open #modal{transform:scale(1) translateY(0)}
+#modal h2{font-family:var(--font-note);font-size:30px;font-weight:700;color:var(--ink);margin-bottom:6px}
+#modal .modal-ver{font-size:12px;color:var(--accent);font-weight:600;letter-spacing:.5px;text-transform:uppercase;margin-bottom:20px}
+.feature-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.feature-item:last-child{border-bottom:none}
+.feat-icon{width:32px;height:32px;border-radius:8px;background:var(--accent-light);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.feat-title{font-weight:600;font-size:14px;color:var(--ink)}
+.feat-desc{font-size:13px;color:var(--ink-muted);margin-top:2px}
+.log-section{margin-top:20px;padding-top:16px;border-top:1.5px solid var(--line)}
+.log-title{font-weight:700;font-size:13px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.log-entry{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.log-ver{font-size:11px;font-weight:700;background:var(--ink);color:var(--paper);padding:2px 8px;border-radius:4px;white-space:nowrap;margin-top:2px}
+.log-text{font-size:13px;color:var(--ink-muted)}
+#modal-close{position:absolute;top:20px;right:20px;width:32px;height:32px;border:none;background:var(--paper-dark);border-radius:8px;cursor:pointer;font-size:18px;color:var(--ink-muted);display:flex;align-items:center;justify-content:center;transition:all .2s}
+#modal-close:hover{background:var(--ink);color:var(--paper)}
+
+/* EDIT MODAL */
+#edit-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);z-index:999;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#edit-modal-overlay.open{opacity:1;pointer-events:all}
+#edit-modal{background:var(--paper);border-radius:18px;padding:28px;max-width:480px;width:90%;box-shadow:0 24px 64px rgba(0,0,0,.2);transform:scale(.9) translateY(10px);transition:transform .3s cubic-bezier(.34,1.56,.64,1);position:relative}
+#edit-modal-overlay.open #edit-modal{transform:scale(1) translateY(0)}
+#edit-modal h3{font-family:var(--font-note);font-size:24px;margin-bottom:16px;color:var(--ink)}
+#edit-title,#edit-tags{width:100%;font-family:var(--font-note);font-size:20px;border:none;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);outline:none;padding:6px 0;margin-bottom:10px}
+#edit-tags{font-family:var(--font-ui);font-size:13px}
+#edit-title:focus,#edit-tags:focus{border-bottom-color:var(--accent)}
+#edit-body{width:100%;font-family:var(--font-note);font-size:17px;border:none;background:transparent;color:var(--ink);outline:none;resize:none;min-height:100px;line-height:1.6}
+.edit-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+
+/* TOAST */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);font-family:var(--font-ui);font-size:14px;font-weight:500;padding:12px 24px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:9999}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* PRIORITY SELECT */
+.priority-select{font-family:var(--font-ui);font-size:12px;border:1.5px solid var(--line);border-radius:6px;padding:3px 6px;background:var(--paper);color:var(--ink-muted);cursor:pointer;outline:none;flex-shrink:0}
+
+/* RESPONSIVE */
+@media(max-width:640px){#topbar{flex-wrap:wrap;gap:10px;padding:14px 16px}#date-badge{display:none}#main{padding:20px 12px}}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <a id="logo" href="#" onclick="openModal(event)">
+    <div id="logo-icon"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h16v2H4zm0 4h12v2H4zm0 4h16v2H4zm0 4h10v2H4z"/></svg></div>
+    <span id="logo-text">Ink<span>well</span></span>
+  </a>
+  <div id="tabs">
+    <button class="tab-btn active" onclick="switchTab('notes',this)">📝 Notes</button>
+    <button class="tab-btn" onclick="switchTab('todos',this)">✅ To-Dos</button>
+  </div>
+  <div id="topbar-right">
+    <div id="date-badge"></div>
+    <button id="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">🌙</button>
+  </div>
+</div>
+
+<div id="main">
+  <!-- NOTES SECTION -->
+  <div class="section active" id="section-notes">
+    <div id="note-form-card">
+      <div class="form-inner">
+        <input type="text" id="note-title" placeholder="Note title…" maxlength="80" autocomplete="off">
+        <textarea id="note-body" placeholder="Write your thoughts here…" rows="3"></textarea>
+        <input type="text" id="note-tags-input" placeholder="Tags (comma separated)…" autocomplete="off">
+        <div class="form-actions">
+          <button class="btn-clear" onclick="clearNoteForm()">Clear</button>
+          <button class="btn-primary" onclick="addNote()">＋ Add Note</button>
+        </div>
+      </div>
+    </div>
+    <div id="notes-toolbar">
+      <input type="text" id="note-search" placeholder="🔍 Search notes…" oninput="renderNotes()">
+      <button class="tool-btn" onclick="exportData()">⬇ Export</button>
+      <button class="tool-btn" onclick="document.getElementById('import-file').click()">⬆ Import</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+    <div id="note-tag-filters"></div>
+    <div id="notes-grid"></div>
+    <div id="notes-empty" class="empty-state" style="display:none">
+      <div class="empty-state-icon">📓</div>
+      <p>Your notebook is empty — write your first note!</p>
+    </div>
+  </div>
+
+  <!-- TODOS SECTION -->
+  <div class="section" id="section-todos">
+    <div id="todo-form">
+      <input type="text" id="todo-input" placeholder="Add a new task…" autocomplete="off" onkeydown="if(event.key==='Enter')addTodo()">
+      <input type="date" id="todo-due" title="Due date (optional)">
+      <select class="priority-select" id="todo-priority">
+        <option value="low">🟢 Low</option>
+        <option value="med" selected>🟡 Med</option>
+        <option value="high">🔴 High</option>
+      </select>
+      <button class="btn-add-todo" onclick="addTodo()">Add Task</button>
+    </div>
+    <div id="todo-stats"></div>
+    <div class="filter-bar">
+      <div class="filter-bar-left">
+        <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn" onclick="setFilter('active',this)">Active</button>
+        <button class="filter-btn" onclick="setFilter('done',this)">Done</button>
+        <button class="filter-btn" onclick="setFilter('high',this)">🔴 High</button>
+        <button class="filter-btn" onclick="setFilter('overdue',this)">⏰ Overdue</button>
+      </div>
+      <button class="tool-btn" onclick="clearCompleted()">🧹 Clear Done</button>
+    </div>
+    <div id="todo-list"></div>
+    <div id="todos-empty" class="empty-state" style="display:none">
+      <div class="empty-state-icon">✨</div>
+      <p>All clear — add a task to get started!</p>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal-overlay" onclick="if(event.target===this)closeEditModal()">
+  <div id="edit-modal">
+    <h3>Edit Note</h3>
+    <input type="text" id="edit-title" placeholder="Title…" maxlength="80">
+    <textarea id="edit-body" placeholder="Body…"></textarea>
+    <input type="text" id="edit-tags" placeholder="Tags (comma separated)…">
+    <div class="edit-actions">
+      <button class="btn-clear" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveEditNote()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div id="modal">
+    <button id="modal-close" onclick="closeModal()">✕</button>
+    <h2>Inkwell</h2>
+    <div class="modal-ver">Version 20.0 • Premium Notebook App</div>
+    <div class="feature-item"><div class="feat-icon">📝</div><div><div class="feat-title">Smart Notes</div><div class="feat-desc">Create, search, edit, pin, tag, and delete rich notes with a beautiful lined-paper aesthetic.</div></div></div>
+    <div class="feature-item"><div class="feat-icon">✅</div><div><div class="feat-title">Priority To-Dos</div><div class="feat-desc">Add tasks with priority, due dates, drag-to-reorder, and an overdue filter with progress tracking.</div></div></div>
+    <div class="feature-item"><div class="feat-icon">🌓</div><div><div class="feat-title">Dark Mode</div><div class="feat-desc">Switch between light and dark themes — your preference is remembered.</div></div></div>
+    <div class="feature-item"><div class="feat-icon">🏷️</div><div><div class="feat-title">Tags & Search</div><div class="feat-desc">Organize notes with tags, filter by tag, and instantly search titles & content.</div></div></div>
+    <div class="feature-item"><div class="feat-icon">📤</div><div><div class="feat-title">Backup & Restore</div><div class="feat-desc">Export all your data to a JSON file and import it back anytime.</div></div></div>
+    <div class="feature-item"><div class="feat-icon">💾</div><div><div class="feat-title">Offline & Persistent</div><div class="feat-desc">All your notes and tasks are saved to localStorage — works fully offline, zero data leaves your device.</div></div></div>
+    <div class="log-section">
+      <div class="log-title">Version Log</div>
+      <div class="log-entry"><div class="log-ver">v20</div><div class="log-text">Dark mode, note search/tags/pinning/editing, todo due dates, drag-reorder, overdue filter, progress bar, JSON export/import</div></div>
+      <div class="log-entry"><div class="log-ver">v2.4</div><div class="log-text">Priority filters, animated strikethrough, improved localStorage sync</div></div>
+      <div class="log-entry"><div class="log-ver">v2.0</div><div class="log-text">Dual-module redesign — Notes & Todos with unified notebook aesthetic</div></div>
+      <div class="log-entry"><div class="log-ver">v1.5</div><div class="log-text">Masonry grid, card rotation, handwritten fonts introduced</div></div>
+      <div class="log-entry"><div class="log-ver">v1.0</div><div class="log-text">Initial release — basic note-taking with localStorage</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+const NOTES_KEY='inkwell_notes_v2';const TODOS_KEY='inkwell_todos_v2';const THEME_KEY='inkwell_theme';
+let notes=JSON.parse(localStorage.getItem(NOTES_KEY)||'[]');
+let todos=JSON.parse(localStorage.getItem(TODOS_KEY)||'[]');
+let todoFilter='all';
+let noteTagFilter=null;
+let editingNoteId=null;
+let dragSrcId=null;
+
+// migrate notes missing new fields
+notes.forEach(n=>{if(n.pinned===undefined)n.pinned=false;if(!n.tags)n.tags=[]});
+todos.forEach(t=>{if(t.due===undefined)t.due=null;if(t.order===undefined)t.order=t.ts});
+
+function saveNotes(){localStorage.setItem(NOTES_KEY,JSON.stringify(notes))}
+function saveTodos(){localStorage.setItem(TODOS_KEY,JSON.stringify(todos))}
+
+function toast(msg,dur=2400){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur)}
+
+function formatDate(ts){return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+
+/* THEME */
+function applyTheme(theme){
+  if(theme==='dark'){document.documentElement.setAttribute('data-theme','dark');document.getElementById('theme-toggle').textContent='☀️'}
+  else{document.documentElement.removeAttribute('data-theme');document.getElementById('theme-toggle').textContent='🌙'}
+}
+function toggleTheme(){
+  const cur=localStorage.getItem(THEME_KEY)==='dark'?'light':'dark';
+  localStorage.setItem(THEME_KEY,cur);applyTheme(cur)
+}
+applyTheme(localStorage.getItem(THEME_KEY)||'light');
+
+/* DATE BADGE */
+const db=document.getElementById('date-badge');
+db.textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+
+/* TAB SWITCH */
+function switchTab(tab,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('section-'+tab).classList.add('active');
+}
+
+/* MODAL */
+function openModal(e){e.preventDefault();document.getElementById('modal-overlay').classList.add('open')}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open')}
+function handleOverlayClick(e){if(e.target===document.getElementById('modal-overlay'))closeModal()}
+
+/* TAGS HELPERS */
+function parseTags(str){return str.split(',').map(s=>s.trim()).filter(Boolean).map(s=>s.toLowerCase())}
+function allTags(){const s=new Set();notes.forEach(n=>(n.tags||[]).forEach(t=>s.add(t)));return [...s].sort()}
+
+/* NOTES */
+function addNote(){
+  const t=document.getElementById('note-title').value.trim();
+  const b=document.getElementById('note-body').value.trim();
+  const tags=parseTags(document.getElementById('note-tags-input').value);
+  if(!t&&!b){toast('Write something first! ✍️');return}
+  const note={id:Date.now(),title:t,body:b,ts:Date.now(),tags,pinned:false};
+  notes.unshift(note);saveNotes();renderNotes();clearNoteForm();toast('Note saved 📝')
+}
+function clearNoteForm(){
+  document.getElementById('note-title').value='';
+  document.getElementById('note-body').value='';
+  document.getElementById('note-tags-input').value='';
+}
+function deleteNote(id){
+  const el=document.querySelector('[data-note-id="'+id+'"]');
+  if(!el)return;
+  el.classList.add('removing');
+  setTimeout(()=>{notes=notes.filter(n=>n.id!==id);saveNotes();renderNotes();toast('Note deleted')},300)
+}
+function togglePin(id){
+  const n=notes.find(n=>n.id===id);if(!n)return;
+  n.pinned=!n.pinned;saveNotes();renderNotes();toast(n.pinned?'Note pinned 📌':'Note unpinned')
+}
+function openEditModal(id){
+  const n=notes.find(n=>n.id===id);if(!n)return;
+  editingNoteId=id;
+  document.getElementById('edit-title').value=n.title||'';
+  document.getElementById('edit-body').value=n.body||'';
+  document.getElementById('edit-tags').value=(n.tags||[]).join(', ');
+  document.getElementById('edit-modal-overlay').classList.add('open');
+}
+function closeEditModal(){document.getElementById('edit-modal-overlay').classList.remove('open');editingNoteId=null}
+function saveEditNote(){
+  const n=notes.find(n=>n.id===editingNoteId);if(!n)return;
+  n.title=document.getElementById('edit-title').value.trim();
+  n.body=document.getElementById('edit-body').value.trim();
+  n.tags=parseTags(document.getElementById('edit-tags').value);
+  saveNotes();renderNotes();closeEditModal();toast('Note updated ✏️')
+}
+function setTagFilter(tag){
+  noteTagFilter=(noteTagFilter===tag)?null:tag;
+  renderNotes()
+}
+function renderTagFilters(){
+  const wrap=document.getElementById('note-tag-filters');
+  const tags=allTags();
+  if(!tags.length){wrap.innerHTML='';return}
+  wrap.innerHTML=tags.map(t=>`<button class="tag-pill${noteTagFilter===t?' active':''}" onclick="setTagFilter('${t}')">🏷 ${escHtml(t)}</button>`).join('');
+}
+function getFilteredNotes(){
+  const q=document.getElementById('note-search').value.trim().toLowerCase();
+  let list=notes.filter(n=>{
+    if(noteTagFilter&&!(n.tags||[]).includes(noteTagFilter))return false;
+    if(q&&!(n.title.toLowerCase().includes(q)||n.body.toLowerCase().includes(q)||(n.tags||[]).some(t=>t.includes(q))))return false;
+    return true;
+  });
+  list.sort((a,b)=>(b.pinned-a.pinned)||(b.ts-a.ts));
+  return list;
+}
+function renderNotes(){
+  renderTagFilters();
+  const grid=document.getElementById('notes-grid');
+  const empty=document.getElementById('notes-empty');
+  const list=getFilteredNotes();
+  if(!list.length){grid.innerHTML='';empty.style.display='block';empty.querySelector('p').textContent=notes.length?'No notes match your search.':'Your notebook is empty — write your first note!';return}
+  empty.style.display='none';
+  grid.innerHTML=list.map(n=>`
+    <div class="note-card${n.pinned?' pinned':''}" data-note-id="${n.id}">
+      <div class="note-dot"></div>
+      <button class="note-pin-btn${n.pinned?' active':''}" onclick="togglePin(${n.id})" title="${n.pinned?'Unpin':'Pin'} note">📌</button>
+      <div class="note-card-inner">
+        ${n.title?`<div class="note-card-title">${escHtml(n.title)}</div>`:''}
+        ${n.body?`<div class="note-card-body">${escHtml(n.body)}</div>`:''}
+        ${(n.tags&&n.tags.length)?`<div class="note-card-tags">${n.tags.map(t=>`<span class="note-card-tag">${escHtml(t)}</span>`).join('')}</div>`:''}
+        <div class="note-card-footer">
+          <span class="note-date">${formatDate(n.ts)}</span>
+          <div class="note-actions">
+            <button class="note-edit-btn" onclick="openEditModal(${n.id})" title="Edit note">✎</button>
+            <button class="note-del-btn" onclick="deleteNote(${n.id})" title="Delete note">🗑</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('')
+}
+
+/* EXPORT / IMPORT */
+function exportData(){
+  const data={notes,todos,exportedAt:new Date().toISOString(),version:'20.0'};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='inkwell-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Backup exported ⬇')
+}
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(Array.isArray(data.notes)){notes=data.notes;notes.forEach(n=>{if(n.pinned===undefined)n.pinned=false;if(!n.tags)n.tags=[]});saveNotes()}
+      if(Array.isArray(data.todos)){todos=data.todos;todos.forEach(t=>{if(t.due===undefined)t.due=null;if(t.order===undefined)t.order=t.ts});saveTodos()}
+      renderNotes();renderTodos();toast('Backup imported ⬆')
+    }catch(err){toast('Invalid backup file ⚠️')}
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+/* TODOS */
+function addTodo(){
+  const inp=document.getElementById('todo-input');
+  const text=inp.value.trim();
+  if(!text){toast('Type a task first! ✍️');return}
+  const priority=document.getElementById('todo-priority').value;
+  const due=document.getElementById('todo-due').value||null;
+  const todo={id:Date.now(),text,done:false,priority,ts:Date.now(),due,order:Date.now()};
+  todos.unshift(todo);saveTodos();renderTodos();inp.value='';document.getElementById('todo-due').value='';toast('Task added ✅');inp.focus()
+}
+function toggleTodo(id){
+  const todo=todos.find(t=>t.id===id);if(!todo)return;
+  todo.done=!todo.done;saveTodos();
+  const el=document.querySelector('[data-todo-id="'+id+'"]');
+  if(!el)return;
+  const check=el.querySelector('.todo-check');
+  if(todo.done){el.classList.add('done');check.classList.add('checked')}
+  else{el.classList.remove('done');check.classList.remove('checked')}
+  updateTodoStats()
+}
+function deleteTodo(id){
+  const el=document.querySelector('[data-todo-id="'+id+'"]');
+  if(!el)return;
+  el.classList.add('removing');
+  setTimeout(()=>{todos=todos.filter(t=>t.id!==id);saveTodos();renderTodos();toast('Task removed')},300)
+}
+function clearCompleted(){
+  const n=todos.filter(t=>t.done).length;
+  if(!n){toast('Nothing to clear');return}
+  todos=todos.filter(t=>!t.done);saveTodos();renderTodos();toast(n+' completed task'+(n>1?'s':'')+' cleared 🧹')
+}
+function setFilter(f,btn){
+  todoFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderTodos()
+}
+function isOverdue(t){
+  if(!t.due||t.done)return false;
+  const today=new Date();today.setHours(0,0,0,0);
+  return new Date(t.due+'T00:00:00')<today;
+}
+function getFiltered(){
+  let list=[...todos].sort((a,b)=>(a.order||a.ts)-(b.order||b.ts));
+  if(todoFilter==='active')return list.filter(t=>!t.done);
+  if(todoFilter==='done')return list.filter(t=>t.done);
+  if(todoFilter==='high')return list.filter(t=>t.priority==='high');
+  if(todoFilter==='overdue')return list.filter(t=>isOverdue(t));
+  return list
+}
+const pColors={high:'#e57373',med:'#c9943a',low:'#7cb9a0'};
+const pLabel={high:'High',med:'Med',low:'Low'};
+function formatDue(due){
+  const d=new Date(due+'T00:00:00');
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+function renderTodos(){
+  const list=document.getElementById('todo-list');
+  const empty=document.getElementById('todos-empty');
+  updateTodoStats();
+  const filtered=getFiltered();
+  if(!filtered.length){list.innerHTML='';empty.style.display='block';return}
+  empty.style.display='none';
+  list.innerHTML=filtered.map(t=>`
+    <div class="todo-item${t.done?' done':''}${isOverdue(t)?' overdue':''}" data-todo-id="${t.id}" draggable="true">
+      <span class="todo-drag-handle" title="Drag to reorder">⠿</span>
+      <div class="todo-check${t.done?' checked':''}" onclick="toggleTodo(${t.id})" role="checkbox" aria-checked="${t.done}" tabindex="0">
+        <svg viewBox="0 0 12 12"><polyline points="1.5,6 5,9.5 10.5,2.5"/></svg>
+      </div>
+      <div class="priority-dot" style="background:${pColors[t.priority]}" title="${pLabel[t.priority]} priority"></div>
+      <div class="todo-text-wrap">
+        <span class="todo-text">${escHtml(t.text)}</span>
+        <div class="todo-meta">${formatDate(t.ts)}${t.due?` · 📅 ${formatDue(t.due)}${isOverdue(t)?' (overdue)':''}`:''}</div>
+      </div>
+      <button class="todo-del-btn" onclick="deleteTodo(${t.id})" title="Delete task">🗑</button>
+    </div>`).join('');
+  attachDragHandlers();
+}
+function updateTodoStats(){
+  const total=todos.length,done=todos.filter(t=>t.done).length,active=total-done;
+  const high=todos.filter(t=>t.priority==='high'&&!t.done).length;
+  const overdue=todos.filter(t=>isOverdue(t)).length;
+  const pct=total?Math.round((done/total)*100):0;
+  document.getElementById('todo-stats').innerHTML=`
+    <div class="stat-pill">Total: <span>${total}</span></div>
+    <div class="stat-pill">Active: <span>${active}</span></div>
+    <div class="stat-pill">Done: <span>${done}</span></div>
+    ${high?`<div class="stat-pill">🔴 Urgent: <span>${high}</span></div>`:''}
+    ${overdue?`<div class="stat-pill">⏰ Overdue: <span>${overdue}</span></div>`:''}
+    <div id="progress-wrap"><div id="progress-bar"><div id="progress-fill" style="width:${pct}%"></div></div><div id="progress-label">${pct}%</div></div>
+  `
+}
+
+/* DRAG REORDER */
+function attachDragHandlers(){
+  document.querySelectorAll('.todo-item').forEach(el=>{
+    el.addEventListener('dragstart',e=>{dragSrcId=parseInt(el.dataset.todoId);el.classList.add('dragging')});
+    el.addEventListener('dragend',e=>{el.classList.remove('dragging')});
+    el.addEventListener('dragover',e=>e.preventDefault());
+    el.addEventListener('drop',e=>{
+      e.preventDefault();
+      const targetId=parseInt(el.dataset.todoId);
+      if(dragSrcId===null||dragSrcId===targetId)return;
+      reorderTodos(dragSrcId,targetId);
+    });
+  });
+}
+function reorderTodos(srcId,targetId){
+  const list=getFiltered();
+  const srcIdx=list.findIndex(t=>t.id===srcId);
+  const tgtIdx=list.findIndex(t=>t.id===targetId);
+  if(srcIdx<0||tgtIdx<0)return;
+  const [moved]=list.splice(srcIdx,1);
+  list.splice(tgtIdx,0,moved);
+  list.forEach((t,i)=>{const orig=todos.find(x=>x.id===t.id);if(orig)orig.order=i});
+  saveTodos();renderTodos();
+}
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+/* KEYBOARD */
+document.addEventListener('keydown',e=>{
+  if(e.key===' '&&e.target.classList.contains('todo-check')){
+    e.preventDefault();const id=parseInt(e.target.closest('.todo-item').dataset.todoId);toggleTodo(id)
+  }
+  if(e.key==='Escape'){closeModal();closeEditModal()}
+})
+
+/* INIT */
+renderNotes();renderTodos();
+</script>
+</body>
+</html>
