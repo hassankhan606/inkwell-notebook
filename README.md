@@ -4,7 +4,7 @@ A cozy, handwritten-style notebook for your notes and to-dos — built as a sing
 
 ![version](https://img.shields.io/badge/version-20.0-c9943a) ![license](https://img.shields.io/badge/license-MIT-7cb9a0)
 
-## ✨ Features
+## Features
 
 - **📝 Smart Notes** — Lined-paper note cards with a handwritten font, masonry layout, and gentle paper-rotation aesthetic
 - **🔍 Search & Tags** — Instantly search note titles/content and filter by custom tags
